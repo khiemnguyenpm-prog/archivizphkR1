@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARCHIVIZ STUDIO PRO - Compact Interface</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        
+        :root {
+            --accent: #6366f1;
+            --success: #10b981;
+            --sidebar-width: 220px;
+        }
+
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background-color: #0f172a;
+            color: #f1f5f9;
+        }
+
+        canvas {
+            box-shadow: 0 40px 100px -20px rgba(0,0,0,0.6);
+            background-color: white;
+            image-rendering: auto;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 2px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+
+        .sidebar-dark {
+            background: #111827;
+            border-right: 1px solid #1f2937;
+            width: var(--sidebar-width);
+            flex-shrink: 0;
+        }
+
+        .img-input-slot {
+            transition: all 0.2s ease;
+            background-size: cover;
+            background-repeat: no-repeat;
+            background-position: center;
+            border: 1px solid #374151;
+        }
+        
+        .img-input-slot:hover {
+            border-color: var(--accent);
+            background-color: rgba(99, 102, 241, 0.1);
+        }
+
+        #notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px; 
+            padding: 6px 12px;
+            border-radius: 6px;
+            background: var(--accent);
+            color: white;
+            z-index: 1000;
+            transform: translateY(200%);
+            transition: transform 0.3s ease;
+            font-size: 8px;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+        #notification.show { transform: translateY(0); }
+
+        .ai-badge {
+            background: linear-gradient(90deg, #6366f1, #a855f7);
+            padding: 1px 4px;
+            border-radius: 3px;
+            font-size: 6px;
+            font-weight: 900;
+            color: white;
+        }
+
+        .material-btn {
+            @apply flex flex-col items-center justify-center p-2 rounded-lg bg-slate-900 border border-slate-800 hover:border-indigo-500 transition-all group;
+            height: 52px;
+        }
+
+        /* Công tắc trượt (Switch Style) - Màu Xanh */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 34px;
+            height: 18px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #334155;
+            transition: .3s;
+            border-radius: 18px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 12px;
+            width: 12px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--success); }
+        input:checked + .slider:before { transform: translateX(16px); }
+
+        #lockScreen {
+            position: fixed;
+            inset: 0;
+            background: #0f172a;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(20px);
+        }
+    </style>
+</head>
+<body class="h-screen flex overflow-hidden">
+
+    <div id="lockScreen">
+        <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl w-72 shadow-2xl text-center">
+            <div class="w-12 h-12 bg-indigo-600/20 rounded-xl flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="lock" class="w-6 h-6 text-indigo-500"></i>
+            </div>
+            <h2 class="text-white font-black uppercase text-[10px] tracking-widest mb-1">Hệ thống Archiviz</h2>
+            <p class="text-slate-500 text-[9px] mb-5">Nhập mã truy cập</p>
+            <input type="password" id="passInput" maxlength="4" placeholder="••••" 
+                class="w-full bg-slate-800 border border-slate-700 rounded-lg py-3 text-center text-xl tracking-[0.5em] text-white focus:outline-none focus:border-indigo-500 mb-4 transition-all">
+            <button onclick="checkPass()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[9px] font-black uppercase transition-all">Xác thực</button>
+            <p id="passError" class="text-red-500 text-[8px] mt-3 font-bold uppercase hidden">Sai mật mã!</p>
+        </div>
+    </div>
+
+    <div id="notification">Notification</div>
+
+    <aside class="sidebar-dark flex flex-col h-full z-20">
+        <!-- Header Thu gọn với Nút Song ngữ -->
+        <div class="p-3 border-b border-slate-800 flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <div class="w-6 h-6 bg-indigo-600 rounded flex items-center justify-center">
+                    <i data-lucide="layers" class="w-4 h-4 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-[9px] font-black uppercase leading-none">Studio Pro</h1>
+                    <span class="ai-badge">V2.0</span>
+                </div>
+            </div>
+            
+            <!-- Nút bật tắt song ngữ kiểu công tắc -->
+            <div class="flex items-center gap-2 bg-slate-900/50 p-1 px-2 rounded-full border border-slate-800">
+                <span id="label-vi" class="text-[7px] font-black text-emerald-500 transition-colors">VN</span>
+                <label class="switch">
+                    <input type="checkbox" id="langToggle">
+                    <span class="slider"></span>
+                </label>
+                <span id="label-en" class="text-[7px] font-black text-slate-500 transition-colors">EN</span>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-5">
+            <!-- Nạp Ảnh -->
+            <section>
+                <div class="flex justify-between items-center mb-2">
+                    <h2 class="text-[7px] font-black text-slate-500 uppercase tracking-widest" data-t="imagesTitle">Ảnh nguồn</h2>
+                    <span id="imgCount" class="text-[8px] font-bold text-indigo-400">0/4</span>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <label class="img-input-slot aspect-square rounded-lg cursor-pointer flex items-center justify-center bg-slate-900" id="label0">
+                        <input type="file" class="hidden img-input" data-index="0" accept="image/*"><i data-lucide="plus" class="w-3 h-3 text-slate-700"></i>
+                    </label>
+                    <label class="img-input-slot aspect-square rounded-lg cursor-pointer flex items-center justify-center bg-slate-900" id="label1">
+                        <input type="file" class="hidden img-input" data-index="1" accept="image/*"><i data-lucide="plus" class="w-3 h-3 text-slate-700"></i>
+                    </label>
+                    <label class="img-input-slot aspect-square rounded-lg cursor-pointer flex items-center justify-center bg-slate-900" id="label2">
+                        <input type="file" class="hidden img-input" data-index="2" accept="image/*"><i data-lucide="plus" class="w-3 h-3 text-slate-700"></i>
+                    </label>
+                    <label class="img-input-slot aspect-square rounded-lg cursor-pointer flex items-center justify-center bg-slate-900" id="label3">
+                        <input type="file" class="hidden img-input" data-index="3" accept="image/*"><i data-lucide="plus" class="w-3 h-3 text-slate-700"></i>
+                    </label>
+                </div>
+            </section>
+
+            <!-- Vật liệu -->
+            <section class="space-y-2">
+                <h2 class="text-[7px] font-black text-slate-500 uppercase tracking-widest" data-t="themeTitle">Vật liệu nền</h2>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button onclick="applyTheme('art_paper')" class="material-btn">
+                        <i data-lucide="scroll" class="w-3 h-3 mb-1 text-yellow-500/70"></i>
+                        <span class="text-[6px] font-bold uppercase" data-t="mat1">Giấy vẽ</span>
+                    </button>
+                    <button onclick="applyTheme('concrete')" class="material-btn">
+                        <i data-lucide="component" class="w-3 h-3 mb-1 text-slate-400"></i>
+                        <span class="text-[6px] font-bold uppercase" data-t="mat2">Bê tông</span>
+                    </button>
+                    <button onclick="applyTheme('linen')" class="material-btn">
+                        <i data-lucide="canvas" class="w-3 h-3 mb-1 text-orange-300/70"></i>
+                        <span class="text-[6px] font-bold uppercase" data-t="mat3">Vải lanh</span>
+                    </button>
+                    <button onclick="applyTheme('modern_dark')" class="material-btn">
+                        <i data-lucide="layout" class="w-3 h-3 mb-1 text-indigo-400"></i>
+                        <span class="text-[6px] font-bold uppercase" data-t="mat4">Tối giản</span>
+                    </button>
+                </div>
+                <button onclick="applySmartLayout()" class="w-full py-2 bg-indigo-600/10 hover:bg-indigo-600/20 text-indigo-400 rounded-lg text-[7px] font-black uppercase flex items-center justify-center gap-1.5 border border-indigo-500/20 transition-all">
+                    <i data-lucide="sparkles" class="w-3 h-3"></i>
+                    <span data-t="smartLayout">AI Auto Design</span>
+                </button>
+            </section>
+
+            <!-- Spacing -->
+            <section>
+                <div class="flex justify-between items-center mb-1">
+                    <h2 class="text-[7px] font-black text-slate-500 uppercase tracking-widest" data-t="spacing">Bố cục (Gap)</h2>
+                    <span id="gapVal" class="text-[8px] font-bold text-indigo-400">30px</span>
+                </div>
+                <input type="range" id="gapRange" min="0" max="100" value="30" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500">
+            </section>
+        </div>
+
+        <!-- Footer -->
+        <div class="p-3 bg-slate-900 border-t border-slate-800">
+            <button onclick="toggleExportModal(true)" class="w-full py-2.5 bg-white text-slate-900 rounded-lg text-[8px] font-black uppercase flex items-center justify-center gap-1.5 hover:bg-indigo-50 transition-all">
+                <i data-lucide="download" class="w-3 h-3"></i>
+                <span data-t="exportBtn">Xuất bản vẽ</span>
+            </button>
+        </div>
+    </aside>
+
+    <main class="flex-1 relative bg-[#020617] overflow-hidden flex items-center justify-center p-4">
+        <div id="canvasViewport" class="w-full h-full flex items-center justify-center z-10">
+            <canvas id="mainCanvas" class="max-w-full max-h-full"></canvas>
+        </div>
+        
+        <div class="absolute bottom-4 right-4 flex items-center gap-3 bg-slate-900/80 backdrop-blur-md px-3 py-1.5 rounded-full border border-slate-800 z-20 shadow-xl">
+            <div class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
+            <span class="text-[7px] font-black uppercase tracking-widest text-slate-400" id="statusLabel">Material Ready</span>
+        </div>
+    </main>
+
+    <!-- Modal Xuất -->
+    <div id="exportModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] hidden items-center justify-center">
+        <div class="bg-slate-900 border border-slate-800 p-5 rounded-xl w-64 shadow-2xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-black text-white uppercase text-[8px] tracking-widest" data-t="exportTitle">Cấu hình xuất</h3>
+                <button onclick="toggleExportModal(false)"><i data-lucide="x" class="w-4 h-4 text-slate-500"></i></button>
+            </div>
+            <div class="space-y-4">
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="btn-port" onclick="setOrientation('portrait')" class="py-2 bg-indigo-600 rounded text-[7px] font-bold uppercase" data-t="port">Dọc</button>
+                    <button id="btn-land" onclick="setOrientation('landscape')" class="py-2 bg-slate-800 rounded text-[7px] font-bold uppercase text-slate-400" data-t="land">Ngang</button>
+                </div>
+                <div class="space-y-1.5">
+                    <button onclick="handleFinalExport('A3')" class="w-full py-2.5 bg-slate-800 hover:bg-indigo-600 rounded text-[8px] font-black text-left px-3">A3 PREMIUM (300DPI)</button>
+                    <button onclick="handleFinalExport('A4')" class="w-full py-2.5 bg-slate-800 hover:bg-indigo-600 rounded text-[8px] font-black text-left px-3">A4 STANDARD</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        const APP_PASSWORD = '5555'; 
+
+        const state = {
+            images: [null, null, null, null],
+            paper: 'A4',
+            orientation: 'portrait',
+            theme: 'art_paper',
+            gap: 30,
+            lang: 'vi'
+        };
+
+        const themeLibrary = {
+            'art_paper': { bg: '#fdfcf0', grain: 0.04, tint: 'rgba(255,245,200,0.02)' },
+            'concrete': { bg: '#94a3b8', grain: 0.12, tint: 'rgba(50,50,50,0.05)' },
+            'linen': { bg: '#f5f5dc', grain: 0.06, fiber: true },
+            'modern_dark': { bg: '#0f172a', grain: 0.02, tint: 'rgba(0,0,0,0.2)' }
+        };
+
+        const translations = {
+            vi: { 
+                imagesTitle: "Ảnh nguồn", themeTitle: "Vật liệu nền", smartLayout: "AI Auto Design", 
+                spacing: "Bố cục (Gap)", exportBtn: "Xuất bản vẽ", mat1: "Giấy vẽ", 
+                mat2: "Bê tông", mat3: "Vải lanh", mat4: "Tối giản", 
+                exportTitle: "Cấu hình xuất", port: "Dọc", land: "Ngang"
+            },
+            en: { 
+                imagesTitle: "Source Assets", themeTitle: "Background", smartLayout: "AI Auto Design", 
+                spacing: "Spacing (Gap)", exportBtn: "Export Draft", mat1: "Art Paper", 
+                mat2: "Concrete", mat3: "Linen Cloth", mat4: "Minimalist", 
+                exportTitle: "Export Config", port: "Portrait", land: "Landscape"
+            }
+        };
+
+        const canvas = document.getElementById('mainCanvas');
+        const ctx = canvas.getContext('2d', { alpha: false });
+
+        window.checkPass = () => {
+            if (document.getElementById('passInput').value === APP_PASSWORD) {
+                document.getElementById('lockScreen').style.display = 'none';
+                notify("Hệ thống sẵn sàng");
+            } else {
+                document.getElementById('passError').classList.remove('hidden');
+            }
+        };
+
+        function init() {
+            lucide.createIcons();
+            updateCanvasSize();
+            setupEventListeners();
+            render();
+        }
+
+        window.applyTheme = (key) => {
+            state.theme = key;
+            notify(state.lang === 'vi' ? "Áp dụng: " + key : "Applied: " + key);
+            render();
+        };
+
+        window.applySmartLayout = () => {
+            const keys = Object.keys(themeLibrary);
+            state.theme = keys[Math.floor(Math.random() * keys.length)];
+            state.gap = 10 + Math.random() * 40;
+            document.getElementById('gapRange').value = state.gap;
+            document.getElementById('gapVal').innerText = Math.round(state.gap) + 'px';
+            render();
+        };
+
+        function drawMaterial() {
+            const t = themeLibrary[state.theme];
+            ctx.fillStyle = t.bg;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const w = canvas.width, h = canvas.height;
+            const imageData = ctx.getImageData(0, 0, w, h);
+            const data = imageData.data;
+
+            for (let i = 0; i < data.length; i += 4) {
+                const noise = (Math.random() - 0.5) * (t.grain * 255);
+                data[i] += noise; data[i+1] += noise; data[i+2] += noise;
+            }
+            ctx.putImageData(imageData, 0, 0);
+
+            if (t.tint) { ctx.fillStyle = t.tint; ctx.fillRect(0, 0, w, h); }
+            if (t.fiber) {
+                ctx.strokeStyle = 'rgba(0,0,0,0.02)';
+                ctx.lineWidth = 1;
+                for (let i = 0; i < w; i += 8) {
+                    if (Math.random() > 0.95) {
+                        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + (Math.random()-0.5)*20, h); ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        function render() {
+            drawMaterial();
+            const activeImages = state.images.filter(img => img !== null);
+            const count = activeImages.length;
+            if (count > 0) {
+                const margin = canvas.width * 0.08;
+                const drawW = canvas.width - margin * 2, drawH = canvas.height - margin * 2;
+                const gap = (state.gap / 1000) * canvas.width;
+                if (count === 1) drawContained(activeImages[0], margin, margin, drawW, drawH);
+                else if (count === 2) {
+                    const halfW = (drawW - gap) / 2;
+                    drawContained(activeImages[0], margin, margin, halfW, drawH);
+                    drawContained(activeImages[1], margin + halfW + gap, margin, halfW, drawH);
+                } else if (count === 3) {
+                    const heroW = (drawW - gap) * 0.6;
+                    const sideW = drawW - heroW - gap, sideH = (drawH - gap) / 2;
+                    drawContained(activeImages[0], margin, margin, heroW, drawH);
+                    drawContained(activeImages[1], margin + heroW + gap, margin, sideW, sideH);
+                    drawContained(activeImages[2], margin + heroW + gap, margin + sideH + gap, sideW, sideH);
+                } else if (count === 4) {
+                    const itemW = (drawW - gap) / 2, itemH = (drawH - gap) / 2;
+                    drawContained(activeImages[0], margin, margin, itemW, itemH);
+                    drawContained(activeImages[1], margin + itemW + gap, margin, itemW, itemH);
+                    drawContained(activeImages[2], margin, margin + itemH + gap, itemW, itemH);
+                    drawContained(activeImages[3], margin + itemW + gap, margin + itemH + gap, itemW, itemH);
+                }
+            }
+        }
+
+        function drawContained(img, x, y, w, h) {
+            const imgRatio = img.width / img.height, containerRatio = w / h;
+            let finalW, finalH;
+            if (imgRatio > containerRatio) { finalW = w; finalH = w / imgRatio; }
+            else { finalH = h; finalW = h * imgRatio; }
+            const offsetX = x + (w - finalW) / 2, offsetY = y + (h - finalH) / 2;
+            ctx.save();
+            ctx.shadowColor = 'rgba(0,0,0,0.1)';
+            ctx.shadowBlur = canvas.width * 0.01;
+            ctx.drawImage(img, 0, 0, img.width, img.height, offsetX, offsetY, finalW, finalH);
+            ctx.restore();
+        }
+
+        function setupEventListeners() {
+            document.querySelectorAll('.img-input').forEach(input => {
+                input.addEventListener('change', async (e) => {
+                    const file = e.target.files[0]; if (!file) return;
+                    const bitmap = await createImageBitmap(file);
+                    state.images[input.dataset.index] = bitmap;
+                    const label = document.getElementById('label' + input.dataset.index);
+                    label.style.backgroundImage = `url(${URL.createObjectURL(file)})`;
+                    label.innerHTML = '';
+                    document.getElementById('imgCount').innerText = `${state.images.filter(i => i).length}/4`;
+                    render();
+                });
+            });
+            document.getElementById('gapRange').addEventListener('input', (e) => {
+                state.gap = parseInt(e.target.value);
+                document.getElementById('gapVal').innerText = state.gap + 'px';
+                render();
+            });
+
+            // Listener cho công tắc ngôn ngữ (Switch)
+            document.getElementById('langToggle').addEventListener('change', (e) => {
+                const newLang = e.target.checked ? 'en' : 'vi';
+                updateLanguage(newLang);
+            });
+        }
+
+        function updateLanguage(l) {
+            state.lang = l;
+            const t = translations[l];
+            
+            // Cập nhật nhãn màu sắc cho switch
+            const labelVi = document.getElementById('label-vi');
+            const labelEn = document.getElementById('label-en');
+            
+            if (l === 'vi') {
+                labelVi.className = "text-[7px] font-black text-emerald-500 transition-colors";
+                labelEn.className = "text-[7px] font-black text-slate-500 transition-colors";
+            } else {
+                labelVi.className = "text-[7px] font-black text-slate-500 transition-colors";
+                labelEn.className = "text-[7px] font-black text-emerald-500 transition-colors";
+            }
+
+            // Dịch giao diện
+            document.querySelectorAll('[data-t]').forEach(el => {
+                const key = el.getAttribute('data-t');
+                if (t[key]) el.innerText = t[key];
+            });
+
+            notify(l === 'vi' ? "Ngôn ngữ: Tiếng Việt" : "Language: English");
+        }
+
+        window.toggleExportModal = (show) => document.getElementById('exportModal').style.display = show ? 'flex' : 'none';
+        
+        window.setOrientation = (o) => {
+            state.orientation = o;
+            updateCanvasSize(); render();
+            document.getElementById('btn-port').className = o === 'portrait' ? 'py-2 bg-indigo-600 rounded text-[7px] font-bold uppercase' : 'py-2 bg-slate-800 rounded text-[7px] font-bold uppercase text-slate-400';
+            document.getElementById('btn-land').className = o === 'landscape' ? 'py-2 bg-indigo-600 rounded text-[7px] font-bold uppercase' : 'py-2 bg-slate-800 rounded text-[7px] font-bold uppercase text-slate-400';
+        };
+
+        window.handleFinalExport = (format) => {
+            notify(state.lang === 'vi' ? "Đang xử lý..." : "Processing...");
+            const oldPaper = state.paper; state.paper = format;
+            updateCanvasSize(); render();
+            setTimeout(() => {
+                const link = document.createElement('a');
+                link.download = `Archiviz_${format}.png`;
+                link.href = canvas.toDataURL('image/png', 1.0);
+                link.click();
+                state.paper = oldPaper; updateCanvasSize(); render();
+                toggleExportModal(false);
+            }, 500);
+        };
+
+        function updateCanvasSize() {
+            const sizes = { 'A3': { w: 3508, h: 4961 }, 'A4': { w: 2480, h: 3508 } };
+            const size = sizes[state.paper];
+            if (state.orientation === 'portrait') { canvas.width = size.w; canvas.height = size.h; }
+            else { canvas.width = size.h; canvas.height = size.w; }
+        }
+
+        function notify(msg) {
+            const n = document.getElementById('notification');
+            n.innerText = msg; n.classList.add('show');
+            setTimeout(() => n.classList.remove('show'), 2000);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
